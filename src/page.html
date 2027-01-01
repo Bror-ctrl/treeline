@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Treeline</title>
+<meta name="description" content="Defend a Ukrainian village. Co-op war game for 1 to 4 players in the browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#1d2420;color:#f3f0e6;font:500 16px/1.4 "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif;overflow:hidden;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:4px;min-height:46px;padding:0 18px;font-weight:700;font-size:18px;background:#3c463f;cursor:pointer}
+button:hover{background:#4c5950}button.hot{background:#1f63c4}button.hot:hover{background:#2f78e0}
+button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #f3f0e6;outline-offset:2px}
+input[type=text]{height:46px;width:100%;border:2px solid #66736a;border-radius:4px;background:#151a17;padding:0 12px;font-size:18px;user-select:text}
+.card{position:fixed;background:#1d2420f2;border-radius:8px;padding:24px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto}
+#menu{left:max(16px,6vw);top:50%;transform:translateY(-50%)}
+#pause{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 32px))}
+h1{font-size:60px;line-height:.9;margin:0 0 8px;font-weight:800}h2{font-size:32px;margin:0 0 12px;line-height:1}
+.card p{margin:0 0 16px;font-size:18px}label{display:block;font-size:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}.row .fit{flex:none}
+#code{text-transform:uppercase}
+#msg,#pmsg{min-height:24px;margin:6px 0 0;color:#ffb59f}
+.keys{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 12px;margin:14px 0;font-size:16px}.keys b{white-space:nowrap}
+input[type=range]{width:100%;accent-color:#e9c53a}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000c}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;transition:opacity .1s}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}#cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:7px;left:12px}#cross i:nth-child(1){top:0}#cross i:nth-child(2){bottom:0}#cross i:nth-child(3),#cross i:nth-child(4){height:2px;width:7px;top:12px}#cross i:nth-child(3){left:0}#cross i:nth-child(4){right:0}
+#mark{position:absolute;left:50%;top:50%;font:700 34px/34px Arial;margin:-17px;width:34px;text-align:center;opacity:0}
+#top{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center;font-size:22px;font-weight:700}
+#comp{width:min(420px,50vw);height:26px;overflow:hidden;position:relative;font-size:16px;margin-top:2px}#comp span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#team{position:absolute;left:18px;top:14px;width:180px}#team div{margin-bottom:8px;font-weight:700;font-size:17px}#team u{display:block;height:5px;background:#0009;margin-top:2px}#team u i{display:block;height:100%;background:var(--c)}
+#room{position:absolute;right:18px;top:14px;text-align:right;font-weight:700;font-size:18px}
+#vit{position:absolute;left:18px;bottom:18px;width:250px}.bar{height:16px;background:#000a;margin-top:6px;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%}#hp{background:#cf4327}#st{background:#e3c65b}.bar.s{height:7px}
+#vit b{font-size:22px}
+#gun{position:absolute;right:18px;bottom:18px;text-align:right}#ammo{font-size:44px;font-weight:800;line-height:1}#ammo small{font-size:24px}#slots{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}#slots span{background:#0008;padding:3px 9px;border-radius:3px;font-size:15px}#slots .on{background:#f3f0e6;color:#1d2420;text-shadow:none;font-weight:700}#slots .no{opacity:.4}
+#tip{position:absolute;left:50%;top:76%;transform:translateX(-50%);font-size:20px;font-weight:700;text-align:center;width:44%}
+#big{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:46px;font-weight:800;line-height:1.05}#big small{display:block;font-size:22px;font-weight:600}
+#log{position:absolute;right:18px;top:96px;max-width:330px;text-align:right;font-size:17px}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0a0d0b66 100%)}#hurt{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #a01208;opacity:0}
+#holdb{position:relative;width:min(420px,50vw);height:22px;background:#000a;border-radius:2px;overflow:hidden;margin-top:4px}#holdb i{display:block;height:100%;background:#e9c53a;opacity:.75}#holdb span{position:absolute;inset:0;font-size:15px;line-height:22px}
+#inv{white-space:nowrap}#inv,#cash{font-size:18px;font-weight:700}#cash{color:#ffe08a}#ar{background:#5b9bd5}
+#cross.blk i{background:#ff6a4a}#dir{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;opacity:0}#dir i{position:absolute;left:110px;top:0;width:80px;height:12px;background:#e2412a;clip-path:polygon(50% 0,100% 100%,50% 60%,0 100%)}
+#scope{position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1.5px 72vh no-repeat,linear-gradient(#000,#000) 50% 50%/72vh 1.5px no-repeat,radial-gradient(circle at center,#0000 35.5vh,#000 36.2vh)}
+#fpv{position:absolute;inset:0;--n:.05;background:repeating-linear-gradient(#0000 0 3px,#0003 3px 4px),radial-gradient(ellipse at center,#0000 50%,#000b 100%)}#fpv::before{content:"";position:absolute;inset:0;opacity:var(--n);background:repeating-conic-gradient(#fff 0 .0001%,#000 0 .0002%) 0 0/300px 300px;animation:nz .2s steps(4) infinite}@keyframes nz{to{background-position:170px 230px}}#fpv.dead::before{opacity:.85}
+#fpv b{position:absolute;left:50%;top:50%;width:70px;height:46px;margin:-23px -35px;border:2px solid #fff;border-width:0 2px}#fpvt{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:20px;font-weight:700;white-space:pre}
+#shop{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:330px;background:#1d2420ee;border-radius:8px;padding:18px;text-shadow:none}#shop h2{font-size:26px;display:flex;justify-content:space-between}#shopc{color:#ffe08a}#shopl div{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:4px 0;font-size:18px;font-weight:700}#shopl .no{opacity:.45}#shop p{margin:10px 0 0}
+.tag{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:16px;text-align:center;white-space:nowrap}
+#touch{position:fixed;inset:auto 16px 16px;text-align:center}
+</style></head><body>
+<canvas id="c"></canvas><div id="vig"></div>
+<div id="hud" hidden>
+ <div id="hurt"></div><div id="tags"></div>
+ <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">×</div>
+ <div id="top"><div id="clock"></div><div id="holdb"><i id="hold"></i><span id="holdt"></span></div><div id="comp"></div></div>
+ <div id="team"></div><div id="room"></div><div id="log"></div>
+ <div id="vit"><b id="hpn"></b><div id="inv"></div><div class="bar"><i id="hp"></i></div><div class="bar s" id="arb"><i id="ar"></i></div><div class="bar s"><i id="st"></i></div></div>
+ <div id="gun"><div id="cash"></div><div id="ammo"></div><div id="slots"></div></div>
+ <div id="dir"><i></i></div><div id="scope" hidden></div><div id="fpv" hidden><b></b><div id="fpvt"></div></div>
+ <div id="shop" hidden><h2>Supplies <span id="shopc"></span></h2><div id="shopl"></div><p>Press a number to buy. B closes.</p></div>
+ <div id="big"></div><div id="tip"></div>
+</div>
+<section id="menu" class="card">
+ <h1>Treeline</h1><p>You are a Ukrainian defender. Hold the village through ten Russian attacks, alone or with up to 3 friends.</p>
+ <label for="name">Your name<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+ <div class="row"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
+ <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
+ <p id="msg" role="status">Loading the battlefield…</p>
+</section>
+<section id="pause" class="card" hidden>
+ <h2 id="ptitle">Treeline</h2>
+ <div id="invite"><p>Room code <b id="pcode"></b>. Friends open the same game page, type the code and press Join friends.</p><div class="row"><button id="copy">Copy invite</button></div></div>
+ <div class="row"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
+ <p id="pmsg" role="status"></p>
+ <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Shoot</span><b>C</b><span>Crouch, take cover</span><b>Right click</b><span>Aim</span><b>Space</b><span>Jump</span><b>1 to 5</b><span>Weapons</span><b>R</b><span>Reload</span><b>G</b><span>Grenade</span><b>H</b><span>Bandage</span><b>E</b><span>Revive a friend</span><b>B</b><span>Buy supplies</span><b>Enter</b><span>Start the attack</span></div>
+ <p>Drone: mouse steers, W and Shift go faster, S slower, Space up, C down, click sets it off.</p>
+ <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
+ <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
+ <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass)</label>
+</section>
+<!--SCRIPTS-->
+</body></html>
